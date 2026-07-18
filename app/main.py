@@ -10,7 +10,7 @@ from app.db import Base, engine, ensure_indexes, ensure_pgvector
 from app.routers import ask, auth, documents, health
 from app.storage import ensure_bucket
 
-# Importing models registers the tables on Base.metadata
+
 from app import models  # noqa: F401
 
 settings = get_settings()
@@ -18,9 +18,7 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Enable pgvector, create MinIO bucket, create tables.
-    # (create_all is fine for development; switch to Alembic
-    #  migrations before production.)
+ 
     await ensure_pgvector()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

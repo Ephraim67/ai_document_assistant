@@ -27,7 +27,7 @@ class Token(BaseModel):
     token_type: str = "bearer"
 
 
-# --- Documents (Step 3) ------------------------------------------------------
+
 
 class DocumentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -41,7 +41,7 @@ class DocumentRead(BaseModel):
     created_at: datetime
 
 
-# --- Ask (Step 5) ------------------------------------------------------------
+
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=3, max_length=2000)

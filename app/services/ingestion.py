@@ -34,7 +34,7 @@ async def ingest_document(doc: Document, db: AsyncSession) -> None:
         if not chunks:
             raise ValueError("Chunking produced no output")
 
-        # Embed (batched API calls)
+        # Embed
         vectors = await embed_texts([c.content for c in chunks])
 
         # Store chunk rows

@@ -1,4 +1,4 @@
-"""DocAssist API — Steps 1 + 2."""
+
 
 from contextlib import asynccontextmanager
 

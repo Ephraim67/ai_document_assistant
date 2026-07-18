@@ -50,7 +50,7 @@ def check(name: str, condition: bool, detail: str = ""):
 def main():
     client = httpx.Client(base_url=BASE, timeout=120)
 
-    # --- 1. Health ---------------------------------------------------------
+    
     print("\n1. Health checks")
     r = client.get("/health")
     check("GET /health returns 200", r.status_code == 200)
@@ -68,7 +68,7 @@ def main():
         print("\nServer is not healthy — fix the above before continuing.")
         sys.exit(1)
 
-    # --- 2. Auth ------------------------------------------------------------
+   
     print("\n2. Auth")
     email = f"smoke-{uuid.uuid4().hex[:8]}@example.com"
     password = "smoke-test-pass-123"
@@ -92,7 +92,7 @@ def main():
     check("GET /auth/me returns the user",
           r.status_code == 200 and r.json()["email"] == email)
 
-    # --- 3. Upload + ingestion ----------------------------------------------
+  
     print("\n3. Upload and ingestion")
     r = client.post("/documents", headers=auth,
                     files={"file": ("policy.txt", io.BytesIO(SAMPLE_TEXT.encode()), "text/plain")})
@@ -125,7 +125,7 @@ def main():
         print("  - No network access to api.openai.com")
         sys.exit(1)
 
-    # --- 4. Ask (the whole point) -------------------------------------------
+    
     print("\n4. Ask — end-to-end RAG")
     r = client.post("/ask", headers=auth, json={"question": QUESTION})
     check("POST /ask returns 200", r.status_code == 200)
@@ -147,7 +147,7 @@ def main():
           any(k in a for k in ["don't", "not", "no information", "cannot", "couldn't"]),
           r.json()["answer"][:80])
 
-    # --- 5. Isolation + cleanup ---------------------------------------------
+    
     print("\n5. Multi-user isolation and cleanup")
     email2 = f"smoke2-{uuid.uuid4().hex[:8]}@example.com"
     client.post("/auth/register", json={"email": email2, "password": password})
@@ -166,7 +166,7 @@ def main():
     r = client.get(f"/documents/{doc_id}", headers=auth)
     check("Deleted document is gone (404)", r.status_code == 404)
 
-    # --- Summary --------------------------------------------------------------
+    
     print(f"\n{'=' * 50}\n  {passed} passed, {failed} failed\n{'=' * 50}")
     sys.exit(1 if failed else 0)
 

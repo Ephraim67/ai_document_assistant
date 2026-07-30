@@ -1,20 +1,10 @@
-"""Models package.
-
-Importing this package registers every table on Base.metadata,
-and re-exports the classes so the rest of the app can keep using:
-
-    from app.models import User, Document, Chunk
-
-"""
-
 from app.models.chunk import EMBEDDING_DIM, Chunk
+from app.models.conversation import Conversation
 from app.models.document import Document, DocumentStatus
+from app.models.message import Message, MessageRole
 from app.models.user import User
 
 __all__ = [
-    "User",
-    "Document",
-    "DocumentStatus",
-    "Chunk",
-    "EMBEDDING_DIM",
+    "User", "Document", "DocumentStatus", "Chunk", "EMBEDDING_DIM",
+    "Conversation", "Message", "MessageRole",
 ]

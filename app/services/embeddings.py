@@ -37,7 +37,7 @@ async def embed_texts(texts: list[str]) -> list[list[float]]:
 
 
 async def embed_query(text: str) -> list[float]:
-    """Embed a single query string (used by /ask in Step 5).
+    """Embed a single query string.
 
     Same model as the documents — MUST stay that way, or the
     query vector and chunk vectors live in different spaces.

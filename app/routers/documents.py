@@ -1,18 +1,20 @@
-"""Document endpoints.
-Supported formats: txt, md, csv, pdf, docx, pptx.
+"""
+Document endpoints.
+
 """
 
 import uuid
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile, status
+from fastapi import APIRouter, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
 
 from app.models import Document, DocumentStatus
 from app.schemas import DocumentRead
 from app.security import DB, ActiveUser
-from app.services.ingestion import run_ingestion
-from app.storage import delete_object, upload_fileobj
+from app.services.file_validation import FormatMismatchError, validate_file_content
+from app.services.upload_limits import FileTooLargeError, read_with_limit
+from app.storage import delete_object, upload_bytes
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -22,10 +24,14 @@ MAX_FILE_SIZE = 20 * 1024 * 1024  # 20 MB
 FALLBACK_MIME = "application/octet-stream"
 
 
-def _validate(file: UploadFile) -> str:
-    """Return the file extension if acceptable, else raise 400/413."""
-    filename = file.filename or ""
-    ext = "." + filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+def _extension(filename: str) -> str:
+    if "." not in filename:
+        return ""
+    return "." + filename.rsplit(".", 1)[-1].lower()
+
+
+def _validate_extension(filename: str) -> str:
+    ext = _extension(filename)
     if ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -34,30 +40,59 @@ def _validate(file: UploadFile) -> str:
                 f"Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}"
             ),
         )
-    if file.size is not None and file.size > MAX_FILE_SIZE:
+    return ext
+
+
+async def _enqueue_ingestion(document_id: uuid.UUID) -> None:
+    """Push a durable ingestion job onto the Redis-backed queue.
+
+    Imported lazily (function-local) so that routes needing the DB
+    but not ingestion (list/get/delete) never pay the cost of an arq
+    Redis pool connection, and so tests can import this module without
+    Redis running unless they exercise the upload path specifically.
+    """
+    from arq import create_pool
+    from arq.connections import RedisSettings
+
+    from app.config import get_settings
+
+    settings = get_settings()
+    redis = await create_pool(RedisSettings.from_dsn(settings.redis_url))
+    try:
+        
+        await redis.enqueue_job(
+            "ingest_document_job", str(document_id), _job_id=str(document_id)
+        )
+    finally:
+        await redis.close()
+
+
+@router.post("", response_model=DocumentRead, status_code=status.HTTP_201_CREATED)
+async def upload_document(file: UploadFile, user: ActiveUser, db: DB):
+    ext = _validate_extension(file.filename or "")
+
+  
+    try:
+        raw = await read_with_limit(file, MAX_FILE_SIZE)
+    except FileTooLargeError:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             detail=f"File exceeds {MAX_FILE_SIZE // (1024 * 1024)} MB limit",
         )
-    return ext
 
 
-@router.post("", response_model=DocumentRead, status_code=status.HTTP_201_CREATED)
-async def upload_document(
-    file: UploadFile, user: ActiveUser, db: DB, background: BackgroundTasks
-):
-    _validate(file)
+    try:
+        validate_file_content(ext, raw)
+    except FormatMismatchError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
     doc_id = uuid.uuid4()
     storage_key = f"{user.id}/{doc_id}/{file.filename}"
     content_type = file.content_type or FALLBACK_MIME
 
-    # Stream to MinIO (sync client -> threadpool, never blocks the event loop)
     try:
-        size = await run_in_threadpool(
-            upload_fileobj, storage_key, file.file, content_type
-        )
-    except Exception as exc:
+        size = await run_in_threadpool(upload_bytes, storage_key, raw, content_type)
+    except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Storage upload failed: {exc}",
@@ -76,7 +111,7 @@ async def upload_document(
     await db.commit()
     await db.refresh(doc)
 
-    background.add_task(run_ingestion, doc.id)
+    await _enqueue_ingestion(doc.id)
 
     return doc
 
@@ -105,11 +140,10 @@ async def delete_document(document_id: uuid.UUID, user: ActiveUser, db: DB):
     if doc is None or doc.owner_id != user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
 
-  
     try:
         await run_in_threadpool(delete_object, doc.storage_key)
-    except Exception:  
-        pass  
+    except Exception:  # noqa: BLE001
+        pass
 
     await db.delete(doc)
     await db.commit()

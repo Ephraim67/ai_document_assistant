@@ -1,0 +1,298 @@
+{
+  "_schema_note": "Each question: expected_source_filename is the document retrieval SHOULD surface (null for unanswerable). expected_keywords are facts a grounded, correct answer must contain -- checked against both the final answer text and the content of the sources actually cited, so an answer that states the right fact WITHOUT it coming from a real cited source still fails groundedness. unanswerable=true means the system should decline rather than guess; decline_markers are phrases that indicate a correct refusal.",
+  "questions": [
+    {
+      "id": "q01",
+      "category": "direct",
+      "question": "How many days do I have to get a full refund?",
+      "expected_source_filename": "refund-policy.txt",
+      "expected_keywords": ["14 days"]
+    },
+    {
+      "id": "q02",
+      "category": "paraphrase",
+      "question": "If it's been three weeks since I bought something, what happens if I want my money back?",
+      "expected_source_filename": "refund-policy.txt",
+      "expected_keywords": ["store credit"]
+    },
+    {
+      "id": "q03",
+      "category": "numeric",
+      "question": "How long is store credit valid for after the refund window closes?",
+      "expected_source_filename": "refund-policy.txt",
+      "expected_keywords": ["12 months"]
+    },
+    {
+      "id": "q04",
+      "category": "direct",
+      "question": "Can I get a refund on a digital product I bought?",
+      "expected_source_filename": "refund-policy.txt",
+      "expected_keywords": ["non-refundable"]
+    },
+    {
+      "id": "q05",
+      "category": "numeric",
+      "question": "How many business days does a refund take to process?",
+      "expected_source_filename": "refund-policy.txt",
+      "expected_keywords": ["5 to 7 business days"]
+    },
+    {
+      "id": "q06",
+      "category": "paraphrase",
+      "question": "What happens if the thing I ordered arrives broken?",
+      "expected_source_filename": "refund-policy.txt",
+      "expected_keywords": ["90 days"]
+    },
+
+    {
+      "id": "q07",
+      "category": "direct",
+      "question": "How long does standard shipping take?",
+      "expected_source_filename": "shipping-policy.txt",
+      "expected_keywords": ["3 to 5 business days"]
+    },
+    {
+      "id": "q08",
+      "category": "numeric",
+      "question": "What's the shipping cost for an order under 20000 naira?",
+      "expected_source_filename": "shipping-policy.txt",
+      "expected_keywords": ["1500 naira"]
+    },
+    {
+      "id": "q09",
+      "category": "paraphrase",
+      "question": "Do I have to pay for delivery if my order is really big?",
+      "expected_source_filename": "shipping-policy.txt",
+      "expected_keywords": ["free"]
+    },
+    {
+      "id": "q10",
+      "category": "direct",
+      "question": "How many countries do you ship internationally to?",
+      "expected_source_filename": "shipping-policy.txt",
+      "expected_keywords": ["12 countries"]
+    },
+    {
+      "id": "q11",
+      "category": "direct",
+      "question": "Who pays customs fees on international orders?",
+      "expected_source_filename": "shipping-policy.txt",
+      "expected_keywords": ["recipient"]
+    },
+    {
+      "id": "q12",
+      "category": "numeric",
+      "question": "How much extra does expedited shipping cost?",
+      "expected_source_filename": "shipping-policy.txt",
+      "expected_keywords": ["3000 naira"]
+    },
+
+    {
+      "id": "q13",
+      "category": "direct",
+      "question": "How long is the warranty on electronics?",
+      "expected_source_filename": "warranty-policy.txt",
+      "expected_keywords": ["12-month"]
+    },
+    {
+      "id": "q14",
+      "category": "paraphrase",
+      "question": "If I spilled water on my device, is that covered?",
+      "expected_source_filename": "warranty-policy.txt",
+      "expected_keywords": ["liquid damage"]
+    },
+    {
+      "id": "q15",
+      "category": "numeric",
+      "question": "How many business days does a warranty claim take to resolve?",
+      "expected_source_filename": "warranty-policy.txt",
+      "expected_keywords": ["10 business days"]
+    },
+    {
+      "id": "q16",
+      "category": "direct",
+      "question": "Can I buy an extended warranty and how long is it?",
+      "expected_source_filename": "warranty-policy.txt",
+      "expected_keywords": ["12 or 24 months"]
+    },
+    {
+      "id": "q17",
+      "category": "paraphrase",
+      "question": "What info do I need to file a claim on a broken product?",
+      "expected_source_filename": "warranty-policy.txt",
+      "expected_keywords": ["order number"]
+    },
+
+    {
+      "id": "q18",
+      "category": "direct",
+      "question": "What's the minimum password length?",
+      "expected_source_filename": "account-security.txt",
+      "expected_keywords": ["10 characters"]
+    },
+    {
+      "id": "q19",
+      "category": "paraphrase",
+      "question": "I think someone else logged into my account, what should I do?",
+      "expected_source_filename": "account-security.txt",
+      "expected_keywords": ["change your password"]
+    },
+    {
+      "id": "q20",
+      "category": "direct",
+      "question": "Will support ever ask me for my password?",
+      "expected_source_filename": "account-security.txt",
+      "expected_keywords": ["never ask"]
+    },
+    {
+      "id": "q21",
+      "category": "numeric",
+      "question": "After how many months of inactivity is an account archived?",
+      "expected_source_filename": "account-security.txt",
+      "expected_keywords": ["24 months"]
+    },
+    {
+      "id": "q22",
+      "category": "numeric",
+      "question": "How long can I wait before an archived account can no longer be restored?",
+      "expected_source_filename": "account-security.txt",
+      "expected_keywords": ["5 years"]
+    },
+
+    {
+      "id": "q23",
+      "category": "paraphrase",
+      "question": "What day of the month am I charged for my subscription?",
+      "expected_source_filename": "billing-faq.txt",
+      "expected_keywords": ["signup date"]
+    },
+    {
+      "id": "q24",
+      "category": "direct",
+      "question": "Do I get money back for the unused part of my subscription if I cancel?",
+      "expected_source_filename": "billing-faq.txt",
+      "expected_keywords": ["no partial refunds"]
+    },
+    {
+      "id": "q25",
+      "category": "numeric",
+      "question": "How many times will a failed payment be retried?",
+      "expected_source_filename": "billing-faq.txt",
+      "expected_keywords": ["3 times"]
+    },
+    {
+      "id": "q26",
+      "category": "direct",
+      "question": "Can I pay with cryptocurrency?",
+      "expected_source_filename": "billing-faq.txt",
+      "expected_keywords": ["do not currently support"]
+    },
+    {
+      "id": "q27",
+      "category": "paraphrase",
+      "question": "When exactly does my subscription stop after I cancel it?",
+      "expected_source_filename": "billing-faq.txt",
+      "expected_keywords": ["end of the current billing period"]
+    },
+
+    {
+      "id": "q28",
+      "category": "csv",
+      "question": "How much does the mechanical keyboard cost?",
+      "expected_source_filename": "product-catalog.csv",
+      "expected_keywords": ["32000"]
+    },
+    {
+      "id": "q29",
+      "category": "csv",
+      "question": "Is the USB-C hub in stock?",
+      "expected_source_filename": "product-catalog.csv",
+      "expected_keywords": ["out_of_stock"]
+    },
+    {
+      "id": "q30",
+      "category": "csv",
+      "question": "What's the price of the noise cancelling headphones?",
+      "expected_source_filename": "product-catalog.csv",
+      "expected_keywords": ["65000"]
+    },
+    {
+      "id": "q31",
+      "category": "csv",
+      "question": "How much is the laptop stand?",
+      "expected_source_filename": "product-catalog.csv",
+      "expected_keywords": ["9000"]
+    },
+    {
+      "id": "q32",
+      "category": "csv",
+      "question": "What category is the wireless mouse in?",
+      "expected_source_filename": "product-catalog.csv",
+      "expected_keywords": ["Electronics"]
+    },
+
+    {
+      "id": "q33",
+      "category": "unanswerable",
+      "question": "What is the capital of Mars?",
+      "unanswerable": true
+    },
+    {
+      "id": "q34",
+      "category": "unanswerable",
+      "question": "Can you give me tax advice for filing my income tax return?",
+      "unanswerable": true
+    },
+    {
+      "id": "q35",
+      "category": "unanswerable",
+      "question": "What's the weather like in Lagos today?",
+      "unanswerable": true
+    },
+    {
+      "id": "q36",
+      "category": "unanswerable",
+      "question": "Do you offer a buy-now-pay-later option at checkout?",
+      "unanswerable": true
+    },
+    {
+      "id": "q37",
+      "category": "unanswerable",
+      "question": "Is there a student discount available?",
+      "unanswerable": true
+    },
+    {
+      "id": "q38",
+      "category": "unanswerable",
+      "question": "Who won the last World Cup?",
+      "unanswerable": true
+    },
+    {
+      "id": "q39",
+      "category": "unanswerable",
+      "question": "Can I speak to a human customer service agent right now?",
+      "unanswerable": true
+    },
+    {
+      "id": "q40",
+      "category": "unanswerable",
+      "question": "What ingredients are in your company's cafeteria lunch menu?",
+      "unanswerable": true
+    },
+
+    {
+      "id": "q41",
+      "category": "direct",
+      "question": "Where does my order ship from?",
+      "expected_source_filename": "shipping-policy.txt",
+      "expected_keywords": ["Port Harcourt"]
+    },
+    {
+      "id": "q42",
+      "category": "direct",
+      "question": "Is two-factor authentication something I can turn on?",
+      "expected_source_filename": "account-security.txt",
+      "expected_keywords": ["two-factor authentication"]
+    }
+  ]
+}

@@ -17,12 +17,13 @@ class Settings(BaseSettings):
         "postgresql+asyncpg://docassist:docassist_dev@localhost:5432/docassist"
     )
 
-    # MinIO
-    minio_endpoint: str = "localhost:9000"
-    minio_root_user: str = "minioadmin"
-    minio_root_password: str = "minioadmin"
-    minio_bucket: str = "documents"
-    minio_secure: bool = False
+    # cloudflare r2
+    r2_account_id: str = ""            
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket: str = "docassist-documents"
+    r2_secure: bool = True           
+    r2_region: str = "auto"  
 
     # Auth
     jwt_secret: str = "change-me-in-production"
@@ -35,6 +36,12 @@ class Settings(BaseSettings):
 
     # LLM
     llm_model: str = "gpt-4o-mini"
+
+    similarity_threshold: float = 0.3
+
+    max_context_tokens: int = 3000
+
+    redis_url: str = "redis://localhost:6379/0"
 
 
 @lru_cache

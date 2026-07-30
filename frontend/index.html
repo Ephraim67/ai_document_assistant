@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DocAssist</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0f1115; --panel: #161922; --border: #262b38;
+    --text: #e8e9ec; --muted: #8b93a7; --accent: #4f7cff;
+    --accent-dim: #2d3a5e; --danger: #e5484d; --ok: #3ecf8e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); height: 100vh; overflow: hidden;
+  }
+  #auth-screen {
+    height: 100vh; display: flex; align-items: center; justify-content: center;
+  }
+  #auth-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 32px; width: 320px;
+  }
+  #auth-box h1 { margin: 0 0 4px; font-size: 20px; }
+  #auth-box p.sub { color: var(--muted); margin: 0 0 20px; font-size: 13px; }
+  input, textarea, button {
+    font-family: inherit; font-size: 14px; border-radius: 8px; border: 1px solid var(--border);
+  }
+  input, textarea {
+    background: #0c0e13; color: var(--text); padding: 10px 12px; width: 100%; outline: none;
+  }
+  input:focus, textarea:focus { border-color: var(--accent); }
+  button {
+    background: var(--accent); color: white; border: none; padding: 10px 16px;
+    cursor: pointer; font-weight: 500;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  button.danger { background: var(--danger); }
+  .field { margin-bottom: 12px; }
+  .error { color: var(--danger); font-size: 13px; margin: 8px 0; min-height: 16px; }
+  .link-btn {
+    background: none; border: none; color: var(--accent); cursor: pointer;
+    padding: 0; font-size: 13px; text-decoration: underline;
+  }
+
+  #app { display: none; height: 100vh; grid-template-columns: 260px 1fr; grid-template-rows: 100vh; }
+  #app.visible { display: grid; }
+
+  #sidebar {
+    background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sidebar-section { padding: 12px; border-bottom: 1px solid var(--border); }
+  .sidebar-section h2 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--muted); margin: 0 0 8px;
+  }
+  #conversation-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .conv-item {
+    padding: 10px; border-radius: 8px; cursor: pointer; margin-bottom: 4px;
+    font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .conv-item:hover { background: #1c2030; }
+  .conv-item.active { background: var(--accent-dim); }
+  .conv-item .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .conv-item .del { color: var(--muted); background: none; border: none; padding: 2px 6px; font-size: 12px; }
+  .conv-item .del:hover { color: var(--danger); }
+
+  #doc-list { max-height: 160px; overflow-y: auto; }
+
+  #dropzone {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 16px 10px;
+    text-align: center; cursor: pointer; margin-bottom: 10px; transition: all 0.15s;
+  }
+  #dropzone:hover, #dropzone.drag-over {
+    border-color: var(--accent); background: rgba(79, 124, 255, 0.08);
+  }
+  #dropzone-icon { font-size: 18px; color: var(--accent); margin-bottom: 4px; }
+  #dropzone-text { font-size: 12px; color: var(--text); line-height: 1.4; }
+  #dropzone-hint { font-size: 10px; color: var(--muted); margin-top: 6px; letter-spacing: 0.03em; }
+
+  .doc-item {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; padding: 6px 0; gap: 6px;
+  }
+  .doc-item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .badge {
+    font-size: 10px; padding: 2px 6px; border-radius: 999px; text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .badge.processing { background: #4a3d10; color: #e0b93c; }
+  .badge.ready { background: #103d2a; color: var(--ok); }
+  .badge.failed { background: #3d1414; color: var(--danger); }
+  .doc-item .del { background: none; border: none; color: var(--muted); cursor: pointer; padding: 0 4px; }
+
+  #main { display: flex; flex-direction: column; height: 100vh; }
+  #topbar {
+    padding: 12px 20px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  #messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  .msg { max-width: 70%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.5; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: white; white-space: pre-wrap; }
+  .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); white-space: pre-wrap; }
+  .sources { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .source {
+    font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; gap: 6px;
+  }
+  .source .num { color: var(--accent); font-weight: 600; flex-shrink: 0; }
+  .empty-state { margin: auto; color: var(--muted); text-align: center; font-size: 14px; }
+
+  #composer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; }
+  #composer textarea { resize: none; height: 44px; }
+  #status-line { padding: 4px 20px; font-size: 12px; color: var(--muted); min-height: 18px; }
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div id="auth-box">
+    <h1>DocAssist</h1>
+    <p class="sub" id="auth-sub">Sign in to your account</p>
+    <div id="auth-error" class="error"></div>
+
+    <form id="login-form">
+      <div class="field"><input type="email" id="login-email" placeholder="Email" required></div>
+      <div class="field"><input type="password" id="login-password" placeholder="Password" required></div>
+      <button type="submit" style="width:100%">Sign in</button>
+    </form>
+
+    <form id="register-form" style="display:none">
+      <div class="field"><input type="email" id="register-email" placeholder="Email" required></div>
+      <div class="field"><input type="password" id="register-password" placeholder="Password (min 8 chars)" required minlength="8"></div>
+      <button type="submit" style="width:100%">Create account</button>
+    </form>
+
+    <p class="sub" style="margin-top:16px">
+      <span id="toggle-to-register">No account? <button class="link-btn" id="show-register">Register</button></span>
+      <span id="toggle-to-login" style="display:none">Have an account? <button class="link-btn" id="show-login">Sign in</button></span>
+    </p>
+  </div>
+</div>
+
+<div id="app">
+  <div id="sidebar">
+    <div class="sidebar-section">
+      <button id="new-conv-btn" style="width:100%">+ New conversation</button>
+    </div>
+    <div id="conversation-list"></div>
+    <div class="sidebar-section">
+      <h2>Documents</h2>
+      <input type="file" id="file-input" accept=".txt,.md,.csv,.pdf,.docx,.pptx" style="display:none">
+      <div id="dropzone">
+        <div id="dropzone-icon">&#8593;</div>
+        <div id="dropzone-text">Drop a file here<br>or <span class="link-btn" id="browse-link">browse</span></div>
+        <div id="dropzone-hint">.txt .md .csv .pdf .docx .pptx</div>
+      </div>
+      <div id="doc-list"></div>
+    </div>
+    <div class="sidebar-section">
+      <button class="secondary" id="logout-btn" style="width:100%">Log out</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="topbar">
+      <strong id="conv-title">New conversation</strong>
+    </div>
+    <div id="messages"><div class="empty-state">No documents yet -- drop one in the sidebar to get started.</div></div>
+    <div id="status-line"></div>
+    <div id="composer">
+      <textarea id="question-input" placeholder="Ask a question... (Enter to send, Shift+Enter for newline)"></textarea>
+      <button id="send-btn">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- Configuration ----------------------------------------------------
+// Change this if your API runs somewhere other than localhost:8000.
+const API_BASE = "http://localhost:8000";
+
+// ---- State --------------------------------------------------------------
+const state = {
+  token: localStorage.getItem("docassist_token") || null,
+  currentConversationId: null,
+  conversations: [],
+  messages: [],
+  documents: [],
+  docPollTimer: null,
+};
+
+// ---- API helper -----------------------------------------------------------
+async function apiFetch(path, options = {}) {
+  const headers = options.headers || {};
+  if (state.token) headers["Authorization"] = "Bearer " + state.token;
+  const resp = await fetch(API_BASE + path, { ...options, headers });
+  if (resp.status === 401) {
+    logout();
+    throw new Error("Session expired, please sign in again.");
+  }
+  if (!resp.ok) {
+    let detail = resp.statusText;
+    try { detail = (await resp.json()).detail || detail; } catch (e) { /* ignore */ }
+    throw new Error(detail);
+  }
+  if (resp.status === 204) return null;
+  return resp.json();
+}
+
+function escapeHtml(s) {
+  const div = document.createElement("div");
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+// ---- Auth -----------------------------------------------------------------
+function showAuthError(msg) { document.getElementById("auth-error").textContent = msg; }
+
+document.getElementById("show-register").addEventListener("click", () => {
+  document.getElementById("login-form").style.display = "none";
+  document.getElementById("register-form").style.display = "block";
+  document.getElementById("toggle-to-register").style.display = "none";
+  document.getElementById("toggle-to-login").style.display = "inline";
+  document.getElementById("auth-sub").textContent = "Create your account";
+});
+document.getElementById("show-login").addEventListener("click", () => {
+  document.getElementById("register-form").style.display = "none";
+  document.getElementById("login-form").style.display = "block";
+  document.getElementById("toggle-to-login").style.display = "none";
+  document.getElementById("toggle-to-register").style.display = "inline";
+  document.getElementById("auth-sub").textContent = "Sign in to your account";
+});
+
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  showAuthError("");
+  const email = document.getElementById("login-email").value;
+  const password = document.getElementById("login-password").value;
+  try {
+    // OAuth2PasswordRequestForm expects form-encoded data, NOT JSON --
+    // this is the same gotcha covered when testing this endpoint by hand.
+    const form = new URLSearchParams();
+    form.set("username", email);
+    form.set("password", password);
+    const resp = await fetch(API_BASE + "/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form,
+    });
+    if (!resp.ok) throw new Error("Incorrect email or password");
+    const data = await resp.json();
+    state.token = data.access_token;
+    localStorage.setItem("docassist_token", state.token);
+    enterApp();
+  } catch (err) {
+    showAuthError(err.message);
+  }
+});
+
+document.getElementById("register-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  showAuthError("");
+  const email = document.getElementById("register-email").value;
+  const password = document.getElementById("register-password").value;
+  try {
+    const resp = await fetch(API_BASE + "/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!resp.ok) {
+      const body = await resp.json().catch(() => ({}));
+      throw new Error(body.detail ? JSON.stringify(body.detail) : "Registration failed");
+    }
+    document.getElementById("show-login").click();
+    document.getElementById("login-email").value = email;
+    showAuthError("Account created -- sign in below.");
+  } catch (err) {
+    showAuthError(err.message);
+  }
+});
+
+function logout() {
+  state.token = null;
+  localStorage.removeItem("docassist_token");
+  if (state.docPollTimer) clearInterval(state.docPollTimer);
+  document.getElementById("app").classList.remove("visible");
+  document.getElementById("auth-screen").style.display = "flex";
+}
+document.getElementById("logout-btn").addEventListener("click", logout);
+
+async function enterApp() {
+  document.getElementById("auth-screen").style.display = "none";
+  document.getElementById("app").classList.add("visible");
+  await Promise.all([loadConversations(), loadDocuments()]);
+  renderMessages(); // refresh the empty-state hint now that document count is known
+  state.docPollTimer = setInterval(loadDocuments, 4000);
+}
+
+// ---- Conversations ----------------------------------------------------
+async function loadConversations() {
+  state.conversations = await apiFetch("/conversations");
+  renderConversationList();
+}
+
+function renderConversationList() {
+  const el = document.getElementById("conversation-list");
+  el.innerHTML = "";
+  for (const conv of state.conversations) {
+    const item = document.createElement("div");
+    item.className = "conv-item" + (conv.id === state.currentConversationId ? " active" : "");
+    const title = document.createElement("span");
+    title.className = "title";
+    title.textContent = conv.title || "New conversation";
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "\u2715";
+    del.title = "Delete conversation";
+    del.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!confirm("Delete this conversation?")) return;
+      await apiFetch("/conversations/" + conv.id, { method: "DELETE" });
+      if (state.currentConversationId === conv.id) startNewConversation();
+      await loadConversations();
+    });
+    item.appendChild(title);
+    item.appendChild(del);
+    item.addEventListener("click", () => openConversation(conv.id));
+    el.appendChild(item);
+  }
+}
+
+async function openConversation(id) {
+  const detail = await apiFetch("/conversations/" + id);
+  state.currentConversationId = id;
+  state.messages = detail.messages;
+  document.getElementById("conv-title").textContent = detail.title || "Conversation";
+  renderMessages();
+  renderConversationList();
+}
+
+function startNewConversation() {
+  state.currentConversationId = null;
+  state.messages = [];
+  document.getElementById("conv-title").textContent = "New conversation";
+  renderMessages();
+  renderConversationList();
+}
+document.getElementById("new-conv-btn").addEventListener("click", startNewConversation);
+
+// ---- Messages / chat --------------------------------------------------
+function renderMessages() {
+  const el = document.getElementById("messages");
+  if (state.messages.length === 0) {
+    const hint = state.documents.length === 0
+      ? "No documents yet -- drop one in the sidebar to get started."
+      : "Ask a question about your uploaded documents.";
+    el.innerHTML = '<div class="empty-state">' + hint + '</div>';
+    return;
+  }
+  el.innerHTML = "";
+  for (const msg of state.messages) {
+    const bubble = document.createElement("div");
+    bubble.className = "msg " + msg.role;
+    bubble.textContent = msg.content;
+    if (msg.role === "assistant" && msg.sources && msg.sources.length > 0) {
+      const srcBox = document.createElement("div");
+      srcBox.className = "sources";
+      for (const s of msg.sources) {
+        const line = document.createElement("div");
+        line.className = "source";
+        const num = document.createElement("span");
+        num.className = "num";
+        num.textContent = "[" + s.number + "]";
+        const rest = document.createElement("span");
+        rest.textContent = s.filename + (s.page ? ", page " + s.page : "") +
+          " -- similarity " + s.similarity.toFixed(2);
+        line.appendChild(num);
+        line.appendChild(rest);
+        srcBox.appendChild(line);
+      }
+      bubble.appendChild(srcBox);
+    }
+    el.appendChild(bubble);
+  }
+  el.scrollTop = el.scrollHeight;
+}
+
+function setStatus(text) { document.getElementById("status-line").textContent = text; }
+
+async function sendMessage() {
+  const input = document.getElementById("question-input");
+  const question = input.value.trim();
+  if (!question) return;
+  const sendBtn = document.getElementById("send-btn");
+
+  state.messages.push({ role: "user", content: question, sources: null });
+  renderMessages();
+  input.value = "";
+  sendBtn.disabled = true;
+  setStatus("Thinking...");
+
+  try {
+    const body = { question };
+    if (state.currentConversationId) body.conversation_id = state.currentConversationId;
+    const data = await apiFetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    state.currentConversationId = data.conversation_id;
+    state.messages.push({ role: "assistant", content: data.answer, sources: data.sources });
+    renderMessages();
+    await loadConversations(); // refresh titles/ordering/sidebar highlight
+    setStatus("");
+  } catch (err) {
+    setStatus("Error: " + err.message);
+  } finally {
+    sendBtn.disabled = false;
+  }
+}
+
+document.getElementById("send-btn").addEventListener("click", sendMessage);
+document.getElementById("question-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// ---- Documents ----------------------------------------------------------
+async function loadDocuments() {
+  state.documents = await apiFetch("/documents");
+  renderDocumentList();
+}
+
+function renderDocumentList() {
+  const el = document.getElementById("doc-list");
+  el.innerHTML = "";
+  if (state.documents.length === 0) {
+    el.innerHTML = '<div style="color:var(--muted); font-size:12px">No documents yet.</div>';
+    return;
+  }
+  for (const doc of state.documents) {
+    const item = document.createElement("div");
+    item.className = "doc-item";
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = doc.filename;
+    name.title = doc.error || doc.filename;
+    const badge = document.createElement("span");
+    badge.className = "badge " + doc.status;
+    badge.textContent = doc.status;
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "\u2715";
+    del.addEventListener("click", async () => {
+      if (!confirm("Delete " + doc.filename + "?")) return;
+      await apiFetch("/documents/" + doc.id, { method: "DELETE" });
+      await loadDocuments();
+    });
+    item.appendChild(name);
+    item.appendChild(badge);
+    item.appendChild(del);
+    el.appendChild(item);
+  }
+}
+
+const ALLOWED_EXTENSIONS = [".txt", ".md", ".csv", ".pdf", ".docx", ".pptx"];
+
+function hasAllowedExtension(filename) {
+  const lower = filename.toLowerCase();
+  return ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
+async function uploadFile(file) {
+  if (!hasAllowedExtension(file.name)) {
+    setStatus("Unsupported file type. Allowed: " + ALLOWED_EXTENSIONS.join(", "));
+    return;
+  }
+  const formData = new FormData();
+  formData.append("file", file);
+  setStatus("Uploading " + file.name + "...");
+  try {
+    await apiFetch("/documents", { method: "POST", body: formData });
+    await loadDocuments();
+    setStatus("Uploaded " + file.name + " -- processing in the background.");
+  } catch (err) {
+    setStatus("Upload failed: " + err.message);
+  }
+}
+
+const dropzone = document.getElementById("dropzone");
+dropzone.addEventListener("click", () => document.getElementById("file-input").click());
+dropzone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  dropzone.classList.add("drag-over");
+});
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag-over"));
+dropzone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropzone.classList.remove("drag-over");
+  const file = e.dataTransfer.files[0];
+  if (file) uploadFile(file);
+});
+document.getElementById("file-input").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  await uploadFile(file);
+  e.target.value = "";
+});
+
+// ---- Boot -----------------------------------------------------------------
+if (state.token) {
+  enterApp().catch(() => logout());
+} else {
+  document.getElementById("auth-screen").style.display = "flex";
+}
+</script>
+</body>
+</html>
